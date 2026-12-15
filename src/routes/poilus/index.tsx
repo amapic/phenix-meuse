@@ -2,6 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, type KeyboardEvent } from "react";
 import { Slider } from "@/components/ui/slider";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   fetchPoilus,
   getFilterOptions,
   getAllTags,
@@ -91,23 +98,29 @@ function FilterSelect({
   options: string[];
 }) {
   return (
-    <label className="block space-y-2">
+    <div className="block space-y-2">
       <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
         {label}
       </span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+      <Select
+        {...(value ? { value } : {})}
+        onValueChange={(next) => onChange(next === "__tous__" ? "" : next)}
       >
-        <option value="">Tous</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
+        <SelectTrigger className="h-auto w-full rounded-lg border-border bg-background px-3 py-2.5 text-sm text-foreground">
+          <SelectValue placeholder="Tous" />
+        </SelectTrigger>
+        <SelectContent className="z-50 max-h-64">
+          <SelectItem value="__tous__">Tous</SelectItem>
+          {options
+            .filter((option) => option !== "")
+            .map((option) => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 
@@ -288,7 +301,7 @@ function FreeAutocompleteField({
           className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
         />
         {open && matches.length > 0 && (
-          <div className="absolute left-0 right-0 top-full z-50 mt-1">
+          <div className="absolute left-0 right-0 top-full z-[60] mt-1">
             <SuggestionList
               items={matches.map((option) => ({ key: option, label: option }))}
               activeIndex={activeIndex}
@@ -317,13 +330,29 @@ function FilterRangeSlider({
   valueMax: number;
   onChange: (min: number, max: number) => void;
 }) {
+  // Valeurs fractionnaires pendant le glissement, arrondies à l'année au relâchement
+  const [dragValue, setDragValue] = useState<[number, number] | null>(null);
+
+  useEffect(() => {
+    setDragValue(null);
+  }, [valueMin, valueMax, min, max]);
+
+  const displayed = dragValue ?? [valueMin, valueMax];
+  const shownMin = Math.round(displayed[0]);
+  const shownMax = Math.round(displayed[1]);
+
   const handleValueChange = (values: number[]) => {
-    const safeValues = values.length >= 2 ? values.slice(0, 2) : [valueMin, valueMax];
+    const safeValues = values.length >= 2 ? values.slice(0, 2) : [shownMin, shownMax];
     const [nextMin, nextMax] = safeValues
       .map((value) => (Number.isFinite(value) ? value : 0))
       .sort((a, b) => a - b);
 
-    onChange(nextMin, nextMax);
+    setDragValue([nextMin, nextMax]);
+  };
+
+  const handleValueCommit = () => {
+    onChange(shownMin, shownMax);
+    setDragValue(null);
   };
 
   return (
@@ -333,16 +362,17 @@ function FilterRangeSlider({
           {label}
         </span>
         <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-primary">
-          {valueMin} – {valueMax}
+          {shownMin} – {shownMax}
         </span>
       </div>
 
       <Slider
-        value={[valueMin, valueMax]}
+        value={displayed}
         min={min}
         max={max}
-        step={1}
+        step={0.01}
         onValueChange={handleValueChange}
+        onValueCommit={handleValueCommit}
         aria-label={label}
         className="py-1"
       />
@@ -357,72 +387,60 @@ const MONTHS = [
   "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 ];
 
-// Mois de début et de fin, placés sous leur année respective du curseur au-dessus
+// Mois de début et de fin, placés sous le curseur des années
 function MonthRangeSelects({
   label,
-  startYear,
-  endYear,
   startMonth,
   endMonth,
   onChange,
 }: {
   label: string;
-
-
-
-
-
-    startYear: number;
-  endYear: number;
   startMonth: number | undefined;
   endMonth: number | undefined;
   onChange: (startMonth: number | undefined, endMonth: number | undefined) => void;
 }) {
-  const selectClass =
-    "w-full rounded-lg border border-border bg-background px-2.5 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50";
+  const triggerClass =
+    "h-auto w-full rounded-lg border-border bg-background px-2.5 py-2 text-sm text-foreground";
   return (
-    <div className="grid grid-cols-2 gap-x-6">
-      <div className="space-y-1.5 rounded-lg border border-border p-2.5">
-        <p className="flex items-baseline justify-between text-[11px] text-muted">
-          <span>De {startYear}</span>
-          <span className="text-[9px] uppercase tracking-[0.16em]">mois</span>
-        </p>
-        <select
-          aria-label={`${label} : mois de début`}
-          value={startMonth ?? ""}
-          onChange={(event) =>
-            onChange(event.target.value ? Number(event.target.value) : undefined, endMonth)
+    <div className="space-y-1.5">
+      <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted">{label}</p>
+      <div className="grid grid-cols-2 gap-x-3">
+        <Select
+          {...(startMonth !== undefined ? { value: String(startMonth) } : {})}
+          onValueChange={(next) =>
+            onChange(next === "__tous__" ? undefined : Number(next), endMonth)
           }
-          className={selectClass}
         >
-          <option value="">Janvier</option>
-          {MONTHS.map((name, index) => (
-            <option key={name} value={index + 1}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="space-y-1.5 rounded-lg border border-border p-2.5">
-        <p className="flex items-baseline justify-between text-[11px] text-muted">
-          <span>À {endYear}</span>
-          <span className="text-[9px] uppercase tracking-[0.16em]">mois</span>
-        </p>
-        <select
-          aria-label={`${label} : mois de fin`}
-          value={endMonth ?? ""}
-          onChange={(event) =>
-            onChange(startMonth, event.target.value ? Number(event.target.value) : undefined)
+          <SelectTrigger className={triggerClass} aria-label={`${label} : mois de début`}>
+            <SelectValue placeholder="Janvier" />
+          </SelectTrigger>
+          <SelectContent className="z-50 max-h-64">
+            <SelectItem value="__tous__">Tous</SelectItem>
+            {MONTHS.map((name, index) => (
+              <SelectItem key={name} value={String(index + 1)}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          {...(endMonth !== undefined ? { value: String(endMonth) } : {})}
+          onValueChange={(next) =>
+            onChange(startMonth, next === "__tous__" ? undefined : Number(next))
           }
-          className={selectClass}
         >
-          <option value="">Décembre</option>
-          {MONTHS.map((name, index) => (
-            <option key={name} value={index + 1}>
-              {name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className={triggerClass} aria-label={`${label} : mois de fin`}>
+            <SelectValue placeholder="Décembre" />
+          </SelectTrigger>
+          <SelectContent className="z-50 max-h-64">
+            <SelectItem value="__tous__">Tous</SelectItem>
+            {MONTHS.map((name, index) => (
+              <SelectItem key={name} value={String(index + 1)}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );
@@ -805,7 +823,7 @@ function PoilusPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-6">
+      <section className="relative z-10 mx-auto max-w-6xl px-4 py-6">
         <div className="glass rounded-2xl p-6">
           <div className="space-y-5">
             <div className="relative">
@@ -864,7 +882,7 @@ function PoilusPage() {
                                     </button>
                                     {/* Valeurs proposées pour le champ choisi, sous la chip */}
                                     {fieldMatches.length > 0 && (
-                                      <div className="absolute left-0 top-full z-50 mt-2 w-56">
+                                      <div className="absolute left-0 top-full z-[60] mt-2 w-56">
                                         <SuggestionList
                                           items={fieldMatches.map((option) => ({ key: option, label: option }))}
                                           activeIndex={fieldIndex}
@@ -926,7 +944,7 @@ function PoilusPage() {
 
               {/* Suggestions dropdown */}
               {showSuggestionsDropdown && searchInput.trim() && searchSuggestions.length > 0 && !pendingChip && !pendingField && (
-                <div className="absolute left-0 right-0 mt-2 z-50">
+                <div className="absolute left-0 right-0 mt-2 z-[60]">
                   <div className="rounded-xl border border-border bg-card p-1 shadow-lg shadow-black/5">
                     {searchSuggestions.map((category, index) => {
                       const isHighlighted = index === suggestionsIndex;
@@ -958,25 +976,25 @@ function PoilusPage() {
                     <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary">
                       {pendingChip.value}
                     </span>
-                    <div className="flex items-center gap-1 rounded-full border border-border bg-background px-1.5 py-0.5">
-                      <select
-                        value={pendingChip.field}
-                        onChange={(event) =>
-                          setPendingChip((current) =>
-                            current ? { ...current, field: event.target.value } : current
-                          )
-                        }
-                        className="appearance-none bg-transparent pr-5 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground outline-none"
-                        aria-label="Choisir le champ de la chip"
-                      >
+                    <Select
+                      value={pendingChip.field}
+                      onValueChange={(field) =>
+                        setPendingChip((current) =>
+                          current ? { ...current, field } : current
+                        )
+                      }
+                    >
+                      <SelectTrigger className="h-auto w-auto gap-1 rounded-full border-border bg-background px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-foreground">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="z-50">
                         {pendingChip.suggestions.map((option) => (
-                          <option key={option} value={option}>
+                          <SelectItem key={option} value={option} className="text-[11px]">
                             {option}
-                          </option>
+                          </SelectItem>
                         ))}
-                      </select>
-                      <span aria-hidden="true" className="text-[10px] text-muted">▾</span>
-                    </div>
+                      </SelectContent>
+                    </Select>
                     <button
                       type="button"
                       onClick={() => {
@@ -1052,8 +1070,6 @@ function PoilusPage() {
                                           />
                                           <MonthRangeSelects
                                             label="Mois de naissance"
-                                            startYear={naissanceMin}
-                                            endYear={naissanceMax}
                                             startMonth={filters.dateNaissanceMinMois}
                                             endMonth={filters.dateNaissanceMaxMois}
                                             onChange={(start, end) => setMonths("naissance", start, end)}
@@ -1083,8 +1099,6 @@ function PoilusPage() {
                                           />
                                           <MonthRangeSelects
                                             label="Mois de décès"
-                                            startYear={decesMin}
-                                            endYear={decesMax}
                                             startMonth={filters.dateDecesMinMois}
                                             endMonth={filters.dateDecesMaxMois}
                                             onChange={(start, end) => setMonths("deces", start, end)}
