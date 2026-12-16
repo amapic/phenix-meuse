@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import heroMeuse from "../assets/hero-meuse.jpg";
+import { pressArticles } from "../lib/presse";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -108,13 +109,6 @@ const testimonials = [
     name: "Sophie L.",
     detail: "Nantes · voyage 2024",
   },
-];
-
-const press = [
-  { outlet: "Le Figaro", excerpt: "« Un voyage qui répare quelque chose. »" },
-  { outlet: "France 2", excerpt: "Reportage · 13 novembre 2024" },
-  { outlet: "Le Monde", excerpt: "« La mémoire, transmise. »" },
-  { outlet: "RFI", excerpt: "« Des familles, des enfants, un lieu. »" },
 ];
 
 function Monogram() {
@@ -404,13 +398,46 @@ function Index() {
               Ils en ont parlé.
             </h2>
           </div>
-          <div className="grid grid-cols-2 gap-4 md:col-span-8 md:grid-cols-4">
-            {press.map((item) => (
-              <div key={item.outlet} className="glass-soft rounded-xl p-5">
-                <p className="font-display text-2xl font-semibold italic">{item.outlet}</p>
-                <p className="mt-2 text-xs text-pretty text-muted">{item.excerpt}</p>
-              </div>
-            ))}
+          <div className="md:col-span-8">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {pressArticles
+                .filter((a) => a.featured)
+                .map((article) => (
+                  <a
+                    key={article.file}
+                    href={article.file}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="glass-soft group flex flex-col overflow-hidden rounded-xl transition-all hover:shadow-lg hover:-translate-y-1"
+                  >
+                    <div className="h-32 w-full overflow-hidden bg-muted">
+                      <img
+                        src={article.file}
+                        alt={article.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover object-top"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col gap-1.5 p-4">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+                        {article.outlet}
+                      </p>
+                      <p className="text-xs text-pretty text-foreground">
+                        {article.title}
+                      </p>
+                      {article.date && (
+                        <p className="text-[10px] text-muted">{article.date}</p>
+                      )}
+                    </div>
+                  </a>
+                ))}
+            </div>
+            <a
+              href="/presse"
+              className="mt-6 inline-block font-mono text-[11px] uppercase tracking-[0.2em] text-primary underline-offset-4 hover:underline"
+            >
+              Tous les articles de presse →
+            </a>
           </div>
         </div>
       </section>

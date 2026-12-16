@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PresseRouteImport } from './routes/presse'
 import { Route as ApiIndexRouteImport } from './routes/api/index'
 import { Route as ApiTableRouteImport } from './routes/api/$table'
 import { Route as PoilusIndexRouteImport } from './routes/poilus/index'
@@ -18,6 +19,11 @@ import { Route as PoilusIdRouteImport } from './routes/poilus/$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PresseRoute = PresseRouteImport.update({
+  id: '/presse',
+  path: '/presse',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIndexRoute = ApiIndexRouteImport.update({
@@ -43,6 +49,7 @@ const PoilusIdRoute = PoilusIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/presse': typeof PresseRoute
   '/api/$table': typeof ApiTableRoute
   '/poilus/$id': typeof PoilusIdRoute
   '/api/': typeof ApiIndexRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/presse': typeof PresseRoute
   '/api/$table': typeof ApiTableRoute
   '/poilus/$id': typeof PoilusIdRoute
   '/api': typeof ApiIndexRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/presse': typeof PresseRoute
   '/api/$table': typeof ApiTableRoute
   '/poilus/$id': typeof PoilusIdRoute
   '/api/': typeof ApiIndexRoute
@@ -65,14 +74,23 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/$table' | '/poilus/$id' | '/api/' | '/poilus/'
+  fullPaths:
+    '/' | '/presse' | '/api/$table' | '/poilus/$id' | '/api/' | '/poilus/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$table' | '/poilus/$id' | '/api' | '/poilus'
-  id: '__root__' | '/' | '/api/$table' | '/poilus/$id' | '/api/' | '/poilus/'
+  to: '/' | '/presse' | '/api/$table' | '/poilus/$id' | '/api' | '/poilus'
+  id:
+    | '__root__'
+    | '/'
+    | '/presse'
+    | '/api/$table'
+    | '/poilus/$id'
+    | '/api/'
+    | '/poilus/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PresseRoute: typeof PresseRoute
   ApiTableRoute: typeof ApiTableRoute
   PoilusIdRoute: typeof PoilusIdRoute
   ApiIndexRoute: typeof ApiIndexRoute
@@ -86,6 +104,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/presse': {
+      id: '/presse'
+      path: '/presse'
+      fullPath: '/presse'
+      preLoaderRoute: typeof PresseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/': {
@@ -121,6 +146,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PresseRoute: PresseRoute,
   ApiTableRoute: ApiTableRoute,
   PoilusIdRoute: PoilusIdRoute,
   ApiIndexRoute: ApiIndexRoute,
