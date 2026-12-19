@@ -5,9 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "predev": "node scripts/generate-documents-manifest.mjs",
     "build": "vite build",
+    "prebuild": "node scripts/generate-documents-manifest.mjs",
     "build:dev": "vite build --mode development",
     "build:node": "cross-env NITRO_PRESET=node-server vite build",
+    "prebuild:node": "node scripts/generate-documents-manifest.mjs",
+    "gen:manifest": "node scripts/generate-documents-manifest.mjs",
     "dev:api": "node server/server.js",
     "preview": "vite preview",
     "lint": "eslint .",
